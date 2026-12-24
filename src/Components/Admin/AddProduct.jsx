@@ -1,306 +1,246 @@
 import React, { useState } from "react";
-import "./addProduct.scss";
-import TextField from "@mui/material/TextField";
-import MenuItem from "@mui/material/MenuItem";
-import { Button } from "@mui/material";
-import LinearProgress from "@mui/material/LinearProgress";
-import { AiOutlineCloudUpload } from "react-icons/ai";
-import {
-  ref,
-  uploadBytesResumable,
-  getDownloadURL,
-  deleteObject,
-} from "firebase/storage";
-import { storage, db } from "../../Firebase/config";
-import { toast } from "react-toastify";
-import { collection, addDoc, Timestamp } from "firebase/firestore";
 import { useNavigate, useParams } from "react-router-dom";
-import Loader from "../Loader/Loader";
-import { useSelector } from "react-redux";
-import { doc, setDoc } from "firebase/firestore";
+import { addDoc, collection, doc, Timestamp, updateDoc } from "firebase/firestore";
+import { toast } from "../../utils/toast";
+import { FiUploadCloud } from "react-icons/fi";
+import { db } from "../../Firebase/config";
+import useProducts from "../CustomHooks/useProducts";
+import Button from "../ui/Button";
+import Field from "../ui/Field";
+import Loading from "../ui/Loading";
+import Message from "../ui/Message";
+import Photo from "../ui/Photo";
+import { CATEGORIES } from "../../utils/categories";
+import { stockPhoto } from "../../utils/stockPhotos";
+import { uploadImage } from "../../utils/uploadImage";
+import { PageTitle } from "./parts";
 
-function AddProduct() {
-  const { id } = useParams();
-  const navigate = useNavigate();
-  //Get Products From redux
-  const { products } = useSelector((state) => state.products);
-  // Find Praticular Products
-  const FindProducts = products.find((item) => item.id === id);
+const EMPTY = {
+  name: "",
+  price: "",
+  inStock: "",
+  category: "",
+  brand: "",
+  des: "",
+  uploadImg: "",
+};
 
+function PhotoField({ product, onUpload, progress, setProgress }) {
+  const uploading = progress !== null;
 
-  const FromDedected = (id, f1, f2) => {
-    if (id === "ADD") {
-      return f1;
-    } else {
-      return f2;
-    }
-  };
-
-  const intialState = {
-    name: "",
-    price: "",
-    category: "",
-    brand: "",
-    des: "",
-    inStock: "",
-    uploadImg: "",
-  };
-
-  const [progress, setProgress] = useState(0);
-  const [isLoading, setIsLoading] = useState(false);
-  const [product, setProduct] = useState(() => {
-    const NewState = FromDedected(id, { ...intialState }, FindProducts);
-    return NewState;
-  });
-
-  const Category = [
-    {
-      id: 1,
-      name: "HeadPhones",
-    },
-    {
-      id: 2,
-      name: "Laptops",
-    },
-    {
-      id: 3,
-      name: "Fashion",
-    },
-    {
-      id: 4,
-      name: "Electronics",
-    },
-    {
-      id: 5,
-      name: "SmartPhone",
-    },
-  ];
-  const Brands = [
-    "ALL",
-    "HP",
-    "Lenovo",
-    "Adidas",
-    "Dell",
-    "Samsung",
-    "Apple",
-    "Xiaomi",
-    "Bose",
-    "Sennheiser",
-    "Sony",
-    "Zara",
-    "H&M",
-  ];
-  // Handel Input
-  const HandelInputChange = (e) => {
-    const { name, value } = e.target;
-    setProduct({ ...product, [name]: value });
-  };
-  // Handel Image
-  const HandelImageChange = (e) => {
-    let imageFile = e.target.files[0];
-    UploadImage(imageFile);
-  };
-
-  // Upload Image in firebase
-  const UploadImage = (imageFile) => {
-    const storageRef = ref(storage, `shopio/${Date.now()}${imageFile.name}`);
-    const uploadTask = uploadBytesResumable(storageRef, imageFile);
-
-    uploadTask.on(
-      "state_changed",
-      (snapshot) => {
-        const progress =
-          (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-        setProgress(progress);
-      },
-      (error) => {
-        toast.error(error.message);
-      },
-      () => {
-        getDownloadURL(uploadTask.snapshot.ref).then((downloadURL) => {
-          console.log("File available at", downloadURL);
-          setProduct({ ...product, uploadImg: downloadURL });
-          toast.success("Image upload successfull");
-        });
-      }
-    );
-  };
-  // Submit Products
-  const ProductSubmitHandel = (e) => {
-    e.preventDefault();
-    setIsLoading(true);
-
+  const onChange = async (e) => {
+    const input = e.target;
+    const file = input.files[0];
+    if (!file) return;
+    setProgress(0);
     try {
-      addDoc(collection(db, "products"), {
-        name: product.name,
-        price: Number(product.price),
-        category: product.category,
-        brand: product.brand,
-        inStock: Number(product.inStock),
-        des: product.des,
-        uploadImg: product.uploadImg,
-        CreateAt: Timestamp.now().toDate(),
-      });
-      setIsLoading(false);
-      toast.success("Product upload successfull.");
-      setProduct({ ...intialState });
-      setProgress(0);
-      navigate("/admin/allproduct");
+      onUpload(await uploadImage(file, setProgress));
     } catch (error) {
-      setIsLoading(false);
       toast.error(error.message);
     }
-  };
-  // Upadte Product
-  const UpDateProductHandel = (e) => {
-    e.preventDefault();
-    setIsLoading(true);
-
-    if (product.uploadImg !== FindProducts.uploadImg) {
-      const storagetRef = ref(storage, FindProducts.uploadImg);
-      deleteObject(storagetRef);
-    }
-
-    try {
-      setDoc(doc(db, "products", id), {
-        name: product.name,
-        price: Number(product.price),
-        category: product.category,
-        brand: product.brand,
-        inStock: Number(product.inStock),
-        des: product.des,
-        uploadImg: product.uploadImg,
-        CreateAt: product.CreateAt,
-        EditedAt: Timestamp.now().toDate(),
-      });
-      setIsLoading(false);
-      toast.success("Product update successfull.");
-      navigate("/admin/allproduct");
-    } catch (error) {
-      setIsLoading(false);
-      toast.error(error.message);
-    }
+    setProgress(null);
+    input.value = ""; // the same file can be chosen again
   };
 
   return (
-    <>
-      {isLoading ? (
-        <Loader />
-      ) : (
-        <section className="add-product">
-          <form
-            onSubmit={FromDedected(
-              id,
-              ProductSubmitHandel,
-              UpDateProductHandel
-            )}
-          >
-            <h1>{FromDedected(id, "Add New Product", "Edit Product")}</h1>
-
-            <TextField
-              id="outlined-basic"
-              label="Product Name"
-              fullWidth={true}
-              variant="outlined"
-              name="name"
-              required
-              value={product.name}
-              onChange={(e) => HandelInputChange(e)}
+    <div>
+      <p className="mb-2 text-sm font-medium">Photo</p>
+      <label className="group block cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-3">
+        {product.uploadImg ? (
+          <Photo
+            product={product}
+            alt="The photo of this product"
+            sizes="(min-width: 1024px) 400px, 100vw"
+          />
+        ) : (
+          <span className="flex aspect-square flex-col items-center justify-center gap-3 bg-cloud text-mute group-hover:bg-line">
+            <FiUploadCloud size={32} strokeWidth={1.5} aria-hidden />
+            No photo yet
+          </span>
+        )}
+        {uploading && (
+          <span className="mt-3 block h-1.5 rounded-full bg-line">
+            <span
+              className="block h-full rounded-full bg-ink transition-[width]"
+              style={{ width: `${progress}%` }}
             />
-
-            <TextField
-              id="outlined-number"
-              type="number"
-              label="Product Price"
-              fullWidth={true}
-              variant="outlined"
-              name="price"
-              value={product.price}
-              onChange={(e) => HandelInputChange(e)}
-            />
-            <TextField
-              select
-              fullWidth={true}
-              label="Choose Product Category"
-              name="category"
-              value={product.category}
-              onChange={(e) => HandelInputChange(e)}
-            >
-              {Category.map((i) => (
-                <MenuItem key={i.id} value={i.name}>
-                  {i.name}
-                </MenuItem>
-              ))}
-            </TextField>
-
-            <TextField
-              select
-              fullWidth={true}
-              label="Choose Product Brand"
-              name="brand"
-              value={product.brand}
-              onChange={(e) => HandelInputChange(e)}
-            >
-              {Brands.map((i, index) => (
-                <MenuItem key={index} value={i}>
-                  {i}
-                </MenuItem>
-              ))}
-            </TextField>
-            <TextField
-              id="outlined-number"
-              type="number"
-              label="Product Stock"
-              fullWidth={true}
-              variant="outlined"
-              name="inStock"
-              value={product.inStock}
-              onChange={(e) => HandelInputChange(e)}
-            />
-
-            <div className="uploadFile">
-              <div className="progress">
-                {" "}
-                <LinearProgress variant="determinate" value={progress} />{" "}
-                <span>{progress}%</span>{" "}
-              </div>
-              <input
-                type="file"
-                accept="image/*"
-                id="uploadBtn"
-                placeholder="product image"
-                onChange={(e) => HandelImageChange(e)}
-              />
-              <label htmlFor="uploadBtn" className="upload-lable">
-                <AiOutlineCloudUpload /> Upload image
-              </label>
-              <div className="uploadImg">
-                {product.uploadImg ? (
-                  <img src={product.uploadImg} alt={product.name} />
-                ) : (
-                  " "
-                )}
-              </div>
-            </div>
-            <TextField
-              id="outlined-multiline-flexible"
-              label="Product Description"
-              multiline
-              fullWidth={true}
-              maxRows={4}
-              name="des"
-              value={product.des}
-              onChange={(e) => HandelInputChange(e)}
-            />
-
-            <Button variant="contained" type="submit">
-              {FromDedected(id, "ADD Product", "Edit Product")}
-            </Button>
-          </form>
-        </section>
+          </span>
+        )}
+        <span className="mt-3 inline-block text-sm font-medium underline underline-offset-3">
+          {uploading
+            ? `Uploading… ${progress}%`
+            : product.uploadImg
+            ? "Change photo"
+            : "Choose photo"}
+        </span>
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          disabled={uploading}
+          onChange={onChange}
+          className="sr-only"
+        />
+      </label>
+      {stockPhoto(product.uploadImg) && (
+        <p className="mt-2 text-sm font-medium text-sale">
+          This is a sample photo of a similar product. Upload the real one.
+        </p>
       )}
-    </>
+      <p className="mt-2 text-sm text-mute">
+        Best result: a square photo, 1000 px or larger, on a plain background.
+        JPG, PNG or WebP, up to 10 MB.
+      </p>
+    </div>
   );
+}
+
+// "saved" is the product to edit. Without it, this form adds a new product.
+function ProductForm({ saved, brands }) {
+  const navigate = useNavigate();
+  const [product, setProduct] = useState({ ...EMPTY, ...saved });
+  const [progress, setProgress] = useState(null); // photo upload, null when idle
+  const [busy, setBusy] = useState(false);
+
+  const bind = (name) => ({
+    name,
+    value: product[name],
+    onChange: (e) => setProduct({ ...product, [name]: e.target.value }),
+  });
+
+  const onSubmit = async (e) => {
+    e.preventDefault();
+    const now = Timestamp.now();
+    const data = {
+      name: product.name.trim(),
+      price: Number(product.price),
+      inStock: Number(product.inStock),
+      category: product.category,
+      brand: product.brand.trim(),
+      des: product.des.trim(),
+      uploadImg: product.uploadImg || "",
+    };
+    setBusy(true);
+    try {
+      if (saved) {
+        await updateDoc(doc(db, "products", saved.id), { ...data, EditedAt: now });
+      } else {
+        await addDoc(collection(db, "products"), { ...data, CreateAt: now });
+      }
+      toast.success(saved ? "Your changes are saved" : "The product is added");
+      navigate("/admin/allproduct");
+    } catch {
+      toast.error("The product was not saved. Please try again.");
+      setBusy(false);
+    }
+  };
+
+  // An old product can have a category that is not in the list any more
+  const oldCategory =
+    saved?.category && !CATEGORIES.some((c) => c.value === saved.category);
+
+  return (
+    <form onSubmit={onSubmit}>
+      <PageTitle
+        title={saved ? "Edit product" : "Add product"}
+        text={
+          saved
+            ? "Customers see changes as soon as you save"
+            : "Customers see it as soon as you save"
+        }
+      >
+        <Button to="/admin/allproduct" variant="outline" className="max-md:flex-1">
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          disabled={busy || progress !== null}
+          className="px-6! max-md:flex-1"
+        >
+          {busy ? "Saving…" : "Save product"}
+        </Button>
+      </PageTitle>
+
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,640px)_minmax(0,400px)] lg:gap-16">
+        <div className="grid content-start gap-5 sm:grid-cols-2">
+          <Field label="Name" className="sm:col-span-2" required {...bind("name")} />
+          <Field
+            label="Price (₹)"
+            type="number"
+            min="1"
+            step="any"
+            required
+            {...bind("price")}
+          />
+          <Field
+            label="Stock"
+            type="number"
+            min="0"
+            step="1"
+            required
+            {...bind("inStock")}
+          />
+          <Field label="Category" as="select" required {...bind("category")}>
+            <option value="">Choose a category</option>
+            {CATEGORIES.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+            {oldCategory && <option>{saved.category}</option>}
+          </Field>
+          <div>
+            <Field
+              label="Brand"
+              list="brands"
+              autoComplete="off"
+              required
+              {...bind("brand")}
+            />
+            <datalist id="brands">
+              {brands.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
+          </div>
+          <Field
+            label="Description"
+            as="textarea"
+            rows={6}
+            className="sm:col-span-2"
+            required
+            {...bind("des")}
+          />
+        </div>
+        <PhotoField
+          product={product}
+          progress={progress}
+          setProgress={setProgress}
+          onUpload={(url) => setProduct((p) => ({ ...p, uploadImg: url }))}
+        />
+      </div>
+    </form>
+  );
+}
+
+function AddProduct() {
+  const { id } = useParams();
+  const { products, isLoading } = useProducts();
+
+  if (isLoading) return <Loading />;
+
+  const saved = products.find((p) => p.id === id);
+  if (id !== "ADD" && !saved) {
+    return (
+      <Message
+        title="We can't find this product"
+        text="It may be deleted already."
+        actions={[["All products", "/admin/allproduct"]]}
+      />
+    );
+  }
+
+  const brands = [...new Set(products.map((p) => p.brand).filter(Boolean))].sort();
+  return <ProductForm key={id} saved={saved} brands={brands} />;
 }
 
 export default AddProduct;

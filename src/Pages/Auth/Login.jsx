@@ -1,112 +1,71 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { FcGoogle } from "react-icons/fc";
+import { Link } from "react-router-dom";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../../Firebase/config";
-import "./login.scss";
-import Loader from "../../Components/Loader/Loader";
-import { toast } from "react-toastify";
-
-import { signInWithPopup, GoogleAuthProvider } from "firebase/auth";
-import { useSelector } from "react-redux";
+import Button from "../../Components/ui/Button";
+import Field from "../../Components/ui/Field";
+import AuthLayout from "./AuthLayout";
+import useAuthForm from "./useAuthForm";
 
 function Login() {
-  const [isLoading, setIsLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const { busy, error, run, withGoogle } = useAuthForm();
 
-  const navigate = useNavigate();
-
-  const { perviousUrl } = useSelector((state) => state.cart);
-
-  // if user not log out redirect to login page
-  const RedirectUser = () => {
-    if (perviousUrl.includes("cart")) {
-     
-      return navigate("/cart");
-    } else {
-      return navigate("/");
-    }
-  };
-  // Login  with email and password
-  const LoginHandel = (e) => {
-    setIsLoading(true);
+  const onSubmit = (e) => {
     e.preventDefault();
-
-    signInWithEmailAndPassword(auth, email, password)
-      .then((userCredential) => {
-        //const user = userCredential.user;
-      
-        setIsLoading(false);
-        toast.success("Login Successful");
-        RedirectUser();
-      })
-      .catch((error) => {
-        setIsLoading(false);
-        toast.error(error.message);
-      });
-  };
-
-  const provider = new GoogleAuthProvider();
-
-  // Log in with google
-  const LogInWithGoogle = () => {
-    signInWithPopup(auth, provider)
-      .then((result) => {
-        toast.success("Login Successful");
-        RedirectUser();
-      })
-      .catch((error) => {
-        toast.error(error.message);
-      });
+    run(
+      () => signInWithEmailAndPassword(auth, email, password),
+      "You are logged in"
+    );
   };
 
   return (
-    <>
-      {isLoading ? (
-        <Loader />
-      ) : (
-        <div className="login">
-          <div className="loginContent">
-            <div>
-              <h1>Welcome!</h1>
-              <p>Sign in to continue.</p>
-            </div>
-
-            <form onSubmit={LoginHandel}>
-              <input
-                type="email"
-                placeholder="Enter your Email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-              <input
-                type="password"
-                placeholder="Enter your password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-              <button type="submit">Sign in</button>
-              <Link to="/resetpassword">Forgot Passwod</Link>
-            </form>
-            <section>
-              <span>
-                {" "}
-                <span></span> OR <span></span>
-              </span>
-              <button onClick={LogInWithGoogle}>
-                <FcGoogle />
-                Continue with Google
-              </button>
-            </section>
-            <aside>
-              <p>Don't have an account?</p>
-              <Link to="/register">Register</Link>
-            </aside>
-          </div>
-        </div>
-      )}
-    </>
+    <AuthLayout
+      title="Log in"
+      text="See your orders and check out faster."
+      error={error}
+      busy={busy}
+      onGoogle={withGoogle}
+    >
+      <form onSubmit={onSubmit}>
+        <Field
+          label="Email"
+          type="email"
+          autoComplete="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <Field
+          className="mt-4"
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        <Link
+          to="/resetpassword"
+          className="mt-3 mb-6 inline-block text-sm font-medium text-mute underline underline-offset-3 hover:text-ink"
+        >
+          Forgot password?
+        </Link>
+        <Button type="submit" disabled={busy} className="w-full">
+          {busy ? "Please wait…" : "Log in"}
+        </Button>
+      </form>
+      <p className="mt-6 text-center">
+        New to Shop.io?{" "}
+        <Link
+          to="/register"
+          className="font-medium underline underline-offset-3"
+        >
+          Create account
+        </Link>
+      </p>
+    </AuthLayout>
   );
 }
 

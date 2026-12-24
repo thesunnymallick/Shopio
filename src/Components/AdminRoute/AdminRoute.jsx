@@ -1,39 +1,42 @@
-import { Button } from "@mui/material";
+import React from "react";
 import { useSelector } from "react-redux";
-import { BsArrowBarLeft } from "react-icons/bs";
-import { Link } from "react-router-dom";
- // Check Amdin or not
-export const AdminRouteLink = ({ children }) => {
-  const { userEmail } = useSelector((state) => state.auth);
- 
-  if (userEmail ===process.env.REACT_APP_ADMIN_EMAIL) {
-    return children;
-  } else {
-    return <AdminRouteLinkAcess />;
-  }
-};
+import Loading from "../ui/Loading";
+import Message from "../ui/Message";
+
+export const useIsAdmin = () =>
+  useSelector(
+    (state) =>
+      Boolean(state.auth.userEmail) &&
+      state.auth.userEmail === import.meta.env.REACT_APP_ADMIN_EMAIL
+  );
+
+// Shows its content only to the admin, and nothing to other people
 function AdminRoute({ children }) {
-  const { userEmail } = useSelector((state) => state.auth);
-  if (userEmail === process.env.REACT_APP_ADMIN_EMAIL) {
-    return children;
-  } else {
-    return null;
-  }
+  return useIsAdmin() ? children : null;
 }
 
-const AdminRouteLinkAcess = () => {
+// The same for a whole page, with a message for other people
+export const AdminRouteLink = ({ children }) => {
+  const isAdmin = useIsAdmin();
+  const { isReady, isAuthauthenticate } = useSelector((state) => state.auth);
+
+  if (isAdmin) return children;
   return (
-    <div className="adminRouteLink">
-      <div>
-        <h1>Permission Denied</h1>
-        <p>This Page can be only be view by an admin user</p>
-        <Link to="/">
-          <Button variant="contained">
-            <BsArrowBarLeft /> Back To Home{" "}
-          </Button>
-        </Link>
-      </div>
-    </div>
+    <main className="tw">
+      {isReady ? (
+        <Message
+          word="Staff only"
+          title="You can't open this page"
+          text="Only the owner of the shop can see it."
+          actions={[
+            ["Back to home", "/"],
+            ...(isAuthauthenticate ? [] : [["Log in", "/login"]]),
+          ]}
+        />
+      ) : (
+        <Loading />
+      )}
+    </main>
   );
 };
 

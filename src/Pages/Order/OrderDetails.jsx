@@ -1,244 +1,96 @@
-import { Button } from "@mui/material";
-import React, { useEffect, useState } from "react";
+import React from "react";
+import { Link, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { useNavigate, useParams } from "react-router-dom";
 import useFetchDocument from "../../Components/CustomHooks/useFetchDocument";
-import Loader from "../../Components/Loader/Loader";
-import "./orderDetails.scss";
-import clsx from "clsx";
-import { makeStyles } from "@mui/styles";
-import Stepper from "@mui/material/Stepper";
-import Step from "@mui/material/Step";
-import StepLabel from "@mui/material/StepLabel";
-import { BiCheckDouble } from "react-icons/bi";
-import { GiCardboardBox } from "react-icons/gi";
-import { GoPackage } from "react-icons/go";
-import { MdLocalShipping } from "react-icons/md";
-import { GrCompliance } from "react-icons/gr";
+import Address from "../../Components/ui/Address";
+import Button from "../../Components/ui/Button";
+import Loading from "../../Components/ui/Loading";
+import LoginNeeded from "../../Components/ui/LoginNeeded";
+import Message from "../../Components/ui/Message";
+import OrderItems from "../../Components/ui/OrderItems";
+import OrderSteps from "../../Components/ui/OrderSteps";
+import { orderDate, orderNumber, paymentLabel } from "../../utils/orders";
 
-const steps = ["Placed", "Picked", "Packed", "Shipped", "Delivered"];
-
-function OrderDetails() {
+function Order() {
   const { id } = useParams();
+  const { userId } = useSelector((state) => state.auth);
+  const { document: order, isLoading } = useFetchDocument("orders", id);
 
-  const navigate = useNavigate();
-  const { userName } = useSelector((state) => state.auth);
-  const { document, isLoading } = useFetchDocument("orders", id);
-  const [order, setOrder] = useState(null);
-  const [step, setStep] = useState(0);
-  const orderStatus = order ? order.orderStatus : "Placed";
-
-  useEffect(() => {
-    setOrder(document);
-
-    if (orderStatus === "Placed") {
-      setStep(0);
-    } else if (orderStatus === "Picked") {
-      setStep(1);
-    } else if (orderStatus === "Packed") {
-      setStep(2);
-    } else if (orderStatus === "Shipped") {
-      setStep(3);
-    } else if (orderStatus === "Delivered") {
-      setStep(4);
-    }
-  }, [document, orderStatus]);
-
-  const useStyles = makeStyles(() => ({
-    root: {
-      backgroundColor: "#eaeaf0",
-      padding: 10,
-      borderRadius: "50%",
-      fontSize: 15,
-    },
-    active: {
-      color: "red",
-    },
-    completed: {
-      color: "green",
-    },
-  }));
-
-  const CustomStepIcon = (props) => {
-    const classes = useStyles();
-    const { active, completed } = props;
-
-    const stepIcons = {
-      1: <BiCheckDouble />,
-      2: <GiCardboardBox />,
-      3: <GoPackage />,
-      4: <MdLocalShipping />,
-      5: <GrCompliance />,
-    };
-
+  if (isLoading) return <Loading />;
+  if (!order || order.userId !== userId) {
     return (
-      <div
-        className={clsx(classes.root, {
-          [classes.active]: active,
-          [classes.completed]: completed,
-        })}
-      >
-        {stepIcons[String(props.icon)]}
-      </div>
+      <Message
+        title="We can't find this order"
+        text="Check that you are logged in with the account you used to order."
+        actions={[["My orders", "/order-history"]]}
+      />
     );
-  };
+  }
 
-  const ReviewProduct = (id) => {
-    navigate(`/product-review/${id}`);
-  };
+  const delivered = order.orderStatus === "Delivered";
 
   return (
-    <>
-      {order === null ? (
-        <h1>No Order Found</h1>
-      ) : (
-        <>
-          {isLoading ? (
-            <Loader />
-          ) : (
-            <div className="OrderDetails">
-              <div className="orderDetails-1">
-                <h1>Order#{id}</h1>
-                <p>
-                  {order.orderDate} at {order.orderTime}
-                </p>
-              </div>
-              <div className="orderDetails-2">
-                <section>
-                  <div>
-                    <h1>Ordered Items</h1>
-                  </div>
+    <div className="mx-auto max-w-[1200px] px-4 pt-8 pb-16 md:px-12 md:pt-12">
+      <Link
+        to="/order-history"
+        className="text-sm font-medium underline underline-offset-3"
+      >
+        My orders
+      </Link>
+      <h1 className="mt-4 text-[28px] leading-tight font-medium md:text-[32px]">
+        {order.orderStatus}
+      </h1>
+      <p className="mb-8 text-mute">
+        Order {orderNumber(id)}, {orderDate(order, true)}
+      </p>
 
-                  <table>
-                    <tr>
-                      <th>items</th>
-                      <th className="itemDetails-Quantity">Quantity</th>
-                      <th>Price</th>
-                      <th>Total</th>
-                      <th>Review</th>
-                    </tr>
+      <div className="mb-12 bg-cloud p-5 md:p-8">
+        <OrderSteps status={order.orderStatus} />
+      </div>
 
-                    <tbody>
-                      {order.cartItems &&
-                        order.cartItems.map((item) => {
-                          const {
-                            brand,
-                            cartQuantity,
-                            id,
-                            name,
-                            price,
-                            uploadImg,
-                          } = item;
+      <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-16">
+        <section>
+          <h2 className="mb-5 text-2xl font-medium">Items</h2>
+          <OrderItems
+            items={order.cartItems || []}
+            total={order.orderAmount}
+            extra={(item) =>
+              delivered && (
+                <Link
+                  to={`/product-review/${item.id}`}
+                  className="mt-1 inline-block text-sm font-medium underline underline-offset-3"
+                >
+                  Write a review
+                </Link>
+              )
+            }
+          />
+        </section>
 
-                          return (
-                            <tr key={id}>
-                              <td>
-                                <div className="itemDetails">
-                                  <div>
-                                    <img src={uploadImg} alt={name} />
-                                  </div>
-                                  <div>
-                                    <h4>{name}</h4>
-                                    <h5>{brand}</h5>
-                                    <h5>{id}</h5>
-                                  </div>
-                                </div>
-                              </td>
-                              <td className="itemDetails-Quantity">
-                                {cartQuantity}
-                              </td>
-                              <td>
-                                <div className="itemsDetails-quantity">
-                                  <p>{price}</p> x <p>{cartQuantity}</p>
-                                </div>
-                              </td>
-                              <td>
-                                <p className="itemsDetails-quantity-price">
-                                  {" "}
-                                  <b>{`₹ ${price * cartQuantity}`}</b>{" "}
-                                </p>
-                              </td>
-                              <td className="itemsDetails-btn">
-                                <Button
-                                  size="small"
-                                  variant="contained"
-                                  onClick={() => ReviewProduct(id)}
-                                >
-                                  Review
-                                </Button>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                    </tbody>
-                  </table>
-                </section>
+        <section>
+          <h2 className="mb-5 text-2xl font-medium">Details</h2>
+          <h3 className="mb-1 font-medium">Shipping to</h3>
+          <Address address={order.shippingAddress} />
+          <h3 className="mt-6 mb-1 border-t border-line pt-6 font-medium">
+            Payment
+          </h3>
+          <p className="text-charcoal">{paymentLabel(order)}</p>
+          <Button to="/contact" variant="soft" className="mt-8 w-full">
+            Contact us
+          </Button>
+        </section>
+      </div>
+    </div>
+  );
+}
 
-                <aside>
-                  <div>
-                    <h1>Order History</h1>
-                  </div>
-                  <section className="order-stepper">
-                    <Stepper activeStep={step} orientation="vertical">
-                      {steps.map((label) => (
-                        <Step key={label}>
-                          <StepLabel StepIconComponent={CustomStepIcon}>
-                            {label}
-                          </StepLabel>
-                        </Step>
-                      ))}
-                    </Stepper>
-                  </section>
-                </aside>
-              </div>
-
-              <div className="orderDetails-3">
-                <h1>Shipping Details</h1>
-                <section>
-                  <div>
-                    <h5>{userName}</h5>
-                    <h5>{order.userEmail}</h5>
-                    <h5>
-                      {order.shippingAddress ? order.shippingAddress.phone : ""}
-                    </h5>
-                  </div>
-                  <div>
-                    <h6>
-                      {order.shippingAddress ? order.shippingAddress.line1 : ""}
-                    </h6>
-                    <h6>
-                      {order.shippingAddress ? order.shippingAddress.line2 : ""}
-                    </h6>
-                    <h6>
-                      <p>
-                        {order.shippingAddress
-                          ? order.shippingAddress.city
-                          : ""}
-                      </p>
-                      <p>
-                        {order.shippingAddress
-                          ? order.shippingAddress.state
-                          : ""}
-                      </p>
-                      <p>
-                        {order.shippingAddress
-                          ? order.shippingAddress.pin_code
-                          : ""}
-                      </p>
-                    </h6>
-                    <h6>
-                      {order.shippingAddress
-                        ? order.shippingAddress.country
-                        : ""}
-                    </h6>
-                  </div>
-                </section>
-              </div>
-            </div>
-          )}
-        </>
-      )}
-    </>
+function OrderDetails() {
+  return (
+    <LoginNeeded>
+      <main className="tw bg-white">
+        <Order />
+      </main>
+    </LoginNeeded>
   );
 }
 

@@ -1,209 +1,125 @@
-import { Button } from "@mui/material";
-import React, { useEffect, useState } from "react";
-import { useSelector } from "react-redux";
-import { useNavigate, useParams } from "react-router-dom";
-import useFetchDocument from "../../Components/CustomHooks/useFetchDocument";
-import Loader from "../../Components/Loader/Loader";
-
-import "./adminOrderDetails.scss";
-import { doc, setDoc, Timestamp } from "firebase/firestore";
+import React, { useState } from "react";
+import { useParams } from "react-router-dom";
+import { doc, Timestamp, updateDoc } from "firebase/firestore";
+import { toast } from "../../utils/toast";
+import { FiChevronDown } from "react-icons/fi";
 import { db } from "../../Firebase/config";
-import { toast } from "react-toastify";
+import useFetchDocument from "../CustomHooks/useFetchDocument";
+import Address from "../ui/Address";
+import Button from "../ui/Button";
+import Loading from "../ui/Loading";
+import Message from "../ui/Message";
+import OrderItems from "../ui/OrderItems";
+import OrderSteps from "../ui/OrderSteps";
+import {
+  orderDate,
+  orderNumber,
+  paymentLabel,
+  STATUSES,
+} from "../../utils/orders";
+import { PageTitle } from "./parts";
+
+const Detail = ({ title, children }) => (
+  <div className="border-t border-line py-5">
+    <h3 className="mb-1.5 font-medium">{title}</h3>
+    <div className="break-words text-charcoal">{children}</div>
+  </div>
+);
+
 function AdminOrderDetails() {
-  const steps = ["Placed", "Picked", "Packed", "Shipped", "Delivered"];
-
   const { id } = useParams();
+  const { document: order, isLoading } = useFetchDocument("orders", id);
+  const [busy, setBusy] = useState(false);
 
-  const navigate = useNavigate();
-  const { userName } = useSelector((state) => state.auth);
-  const { document, isLoading } = useFetchDocument("orders", id);
-  const [order, setOrder] = useState(null);
-  const [status, setStatus] = useState("Update Status");
+  if (isLoading) return <Loading />;
+  if (!order) {
+    return (
+      <Message
+        title="We can't find this order"
+        actions={[["All orders", "/admin/vieworder"]]}
+      />
+    );
+  }
 
-  useEffect(() => {
-    setOrder(document);
-  }, [document]);
- 
-  // Order Status Change function
-  const ChangeOrderStatus = (e) => {
-    e.preventDefault();
-  
+  const next = STATUSES[STATUSES.indexOf(order.orderStatus) + 1];
 
-    const orderConfig = {
-      userId: order.userId,
-      userEmail: order.userEmail,
-      orderDate: order.orderDate,
-      orderTime: order.orderTime,
-      orderAmount: order.orderAmount,
-      orderStatus: status,
-      paymentMethod: order.paymentMethod,
-      cartItems: order.cartItems,
-      shippingAddress: order.shippingAddress,
-      billingAddress: order.billingAddress,
-      CreateAt: order.CreateAt,
-      EditedAt: Timestamp.now().toDate(),
-    };
-
+  const changeStatus = async (orderStatus) => {
+    setBusy(true);
     try {
-      setDoc(doc(db, "orders", id), orderConfig);
-      toast.success("Order Status Change SucessFull");
-      navigate("/admin/vieworder");
-    } catch (error) {
-      toast.error(error.message);
+      await updateDoc(doc(db, "orders", id), {
+        orderStatus,
+        EditedAt: Timestamp.now(),
+      });
+      toast.success(`The order is now ${orderStatus.toLowerCase()}`);
+    } catch {
+      toast.error("The status was not changed. Please try again.");
     }
+    setBusy(false);
   };
 
   return (
     <>
-      {order === null ? (
-        <h1>No Order Found</h1>
-      ) : (
-        <>
-          {isLoading ? (
-            <Loader />
-          ) : (
-            <div className="OrderDetails">
-              <div className="orderDetails-1">
-                <h1>Order#{id}</h1>
-                <p>
-                  {order.orderDate} at {order.orderTime}
-                </p>
-              </div>
-              <div className="orderDetails-2">
-                <section>
-                  <div>
-                    <h1>Ordered Items</h1>
-                  </div>
+      <PageTitle
+        title={`Order ${orderNumber(id)}`}
+        text={`Placed ${orderDate(order, true)}`}
+      >
+        {next && (
+          <Button
+            disabled={busy}
+            onClick={() => changeStatus(next)}
+            className="max-md:w-full"
+          >
+            Mark as {next.toLowerCase()}
+          </Button>
+        )}
+      </PageTitle>
 
-                  <table>
-                    <tr>
-                      <th>items</th>
-                      <th className="itemDetails-Quantity">Quantity</th>
-                      <th>Price</th>
-                      <th>Total</th>
-                    </tr>
+      <section className="mb-10 bg-cloud p-5 md:p-8">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <h2 className="text-2xl font-medium">Status: {order.orderStatus}</h2>
+          <label className="flex items-center gap-3 text-sm text-mute">
+            Need another status?
+            <span className="relative text-ink">
+              <select
+                value={order.orderStatus}
+                disabled={busy}
+                onChange={(e) => changeStatus(e.target.value)}
+                className="h-10 cursor-pointer appearance-none rounded-full border border-edge bg-white pr-10 pl-4 font-medium hover:border-ink"
+              >
+                {STATUSES.map((name) => (
+                  <option key={name}>{name}</option>
+                ))}
+              </select>
+              <FiChevronDown
+                size={16}
+                aria-hidden
+                className="pointer-events-none absolute top-3 right-4"
+              />
+            </span>
+          </label>
+        </div>
+        <OrderSteps status={order.orderStatus} />
+      </section>
 
-                    <tbody>
-                      {order.cartItems &&
-                        order.cartItems.map((item) => {
-                          const {
-                            brand,
-                            cartQuantity,
-                            id,
-                            name,
-                            price,
-                            uploadImg,
-                          } = item;
-
-                          return (
-                            <tr key={id}>
-                              <td>
-                                <div className="itemDetails">
-                                  <div>
-                                    <img src={uploadImg} alt={name} />
-                                  </div>
-                                  <div>
-                                    <h4>{name}</h4>
-                                    <h5>{brand}</h5>
-                                    <h5>{id}</h5>
-                                  </div>
-                                </div>
-                              </td>
-                              <td className="itemDetails-Quantity">
-                                {cartQuantity}
-                              </td>
-                              <td>
-                                <div className="itemsDetails-quantity">
-                                  <p>{price}</p> x <p>{cartQuantity}</p>
-                                </div>
-                              </td>
-                              <td>
-                                <p className="itemsDetails-quantity-price">
-                                  {" "}
-                                  <b>{`₹ ${price * cartQuantity}`}</b>{" "}
-                                </p>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                    </tbody>
-                  </table>
-                </section>
-
-                <article>
-                  <div>
-                    <h1>Change Order Status</h1>
-                  </div>
-                  <section>
-                    <form onSubmit={ChangeOrderStatus}>
-                      <select
-                        labelId="demo-simple-select-label"
-                        id="demo-simple-select"
-                        value={status}
-                        fullWidth={true}
-                        onChange={(e) => setStatus(e.target.value)}
-                      >
-                        {steps.map((i, index) => (
-                          <option key={index} value={i}>
-                            {i}
-                          </option>
-                        ))}
-                      </select>
-
-                      <Button type="submit" variant="contained">
-                        Submit{" "}
-                      </Button>
-                    </form>
-                  </section>
-                </article>
-              </div>
-
-              <div className="orderDetails-3">
-                <h1>Shipping Details</h1>
-                <section>
-                  <div>
-                    <h5>{userName}</h5>
-                    <h5>{order.userEmail}</h5>
-                    <h5>
-                      {order.shippingAddress ? order.shippingAddress.phone : ""}
-                    </h5>
-                  </div>
-                  <div>
-                    <h6>
-                      {order.shippingAddress ? order.shippingAddress.line1 : ""}
-                    </h6>
-                    <h6>
-                      {order.shippingAddress ? order.shippingAddress.line2 : ""}
-                    </h6>
-                    <h6>
-                      <p>
-                        {order.shippingAddress
-                          ? order.shippingAddress.city
-                          : ""}
-                      </p>
-                      <p>
-                        {order.shippingAddress
-                          ? order.shippingAddress.state
-                          : ""}
-                      </p>
-                      <p>
-                        {order.shippingAddress
-                          ? order.shippingAddress.pin_code
-                          : ""}
-                      </p>
-                    </h6>
-                    <h6>
-                      {order.shippingAddress
-                        ? order.shippingAddress.country
-                        : ""}
-                    </h6>
-                  </div>
-                </section>
-              </div>
-            </div>
-          )}
-        </>
-      )}
+      <div className="grid gap-12 xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-16">
+        <section>
+          <h2 className="mb-5 text-2xl font-medium">Items</h2>
+          <OrderItems items={order.cartItems || []} total={order.orderAmount} />
+        </section>
+        <section>
+          <h2 className="mb-5 text-2xl font-medium">Details</h2>
+          <Detail title="Customer">
+            <p>{order.shippingAddress?.name}</p>
+            <a href={`mailto:${order.userEmail}`} className="underline underline-offset-3">
+              {order.userEmail}
+            </a>
+          </Detail>
+          <Detail title="Shipping address">
+            <Address address={order.shippingAddress} />
+          </Detail>
+          <Detail title="Payment">{paymentLabel(order)}</Detail>
+        </section>
+      </div>
     </>
   );
 }

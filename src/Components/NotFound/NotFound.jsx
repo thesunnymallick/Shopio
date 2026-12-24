@@ -1,28 +1,22 @@
-import { Button } from "@mui/material";
 import React from "react";
-import notFound from "../../images/notfound.gif";
-import { BsArrowBarLeft } from "react-icons/bs";
-import "./notfound.scss";
-import { Link } from "react-router-dom";
+import Message from "../ui/Message";
+import { useSeo } from "../../utils/seo";
+
 function NotFound() {
+  useSeo({ title: "Page not found", hidden: true });
+
   return (
-    <div className="notfound">
-      <div>
-        <h1>404</h1>
-        <img src={notFound} alt="Not Found" />
-        <div>
-          <h2>Looks Like you're Lost</h2>
-          <p>This page looking are not available</p>
-          <Link to="/">
-            {" "}
-            <Button variant="contained">
-              {" "}
-              <BsArrowBarLeft /> Back To Home{" "}
-            </Button>
-          </Link>
-        </div>
-      </div>
-    </div>
+    <main className="tw">
+      <Message
+        word="404"
+        title="We can't find this page"
+        text="The link may be old, or there is a small mistake in the address."
+        actions={[
+          ["Back to home", "/"],
+          ["Shop all products", "/products"],
+        ]}
+      />
+    </main>
   );
 }
 

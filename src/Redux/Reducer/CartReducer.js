@@ -1,105 +1,73 @@
 import { createReducer } from "@reduxjs/toolkit";
+import { toast } from "../../utils/toast";
 
-import { toast } from "react-toastify";
+const readCart = () => {
+  try {
+    return JSON.parse(localStorage.getItem("cartItems")) || [];
+  } catch {
+    return [];
+  }
+};
+
+const save = (state) =>
+  localStorage.setItem("cartItems", JSON.stringify(state.cartItems));
 
 export const cartReducer = createReducer(
-  {
-    cartItems: localStorage.getItem("cartItems")
-      ? JSON.parse(localStorage.getItem("cartItems"))
-      : [],
-    cartTotalQuantity: 0,
-    cartTotalAmmount: 0,
-    perviousUrl: "",
-  },
-  {
-    ADD_TO_CART: (state, action) => {
-      const product = action.payload;
+  { cartItems: readCart(), perviousUrl: "" },
+  (builder) => {
+    builder
+      // payload: product, quantity: how many (1 when left out)
+      .addCase("ADD_TO_CART", (state, action) => {
+        const product = action.payload;
+        const found = state.cartItems.find((item) => item.id === product.id);
+        const before = found ? found.cartQuantity : 0;
+        const wanted = before + (action.quantity || 1);
+        const cartQuantity = Math.min(wanted, product.inStock);
 
-      const FindIndex = state.cartItems.findIndex(
-        (item) => item.id === product.id
-      );
-
-      if (FindIndex >= 0) {
-        // product already exit in cartItem
-        if (
-          state.cartItems[FindIndex].inStock !==
-          state.cartItems[FindIndex].cartQuantity
-        ) {
-          state.cartItems[FindIndex].cartQuantity += 1;
-          toast.info(`${product.name} increased by one`);
-        } else {
-          toast.error(`${product.name} product not available`);
+        if (cartQuantity <= before) {
+          toast.info(`We only have ${product.inStock} of ${product.name}`);
+          return;
         }
-      } else {
-        // product does't  exit in cartItem
-        const TempProduct = { ...product, cartQuantity: 1 };
-        state.cartItems.push(TempProduct);
-        toast.success(`${product.name} added  to cart`);
-      }
-      // save to cart lS
-      localStorage.setItem("cartItems", JSON.stringify(state.cartItems));
-    },
-    DECRESE_QUANTITY: (state, action) => {
-      const FindIndex = state.cartItems.findIndex(
-        (item) => item.id === action.payload.id
-      );
-      if (state.cartItems[FindIndex].cartQuantity > 1) {
-        // Decrese cart item
-        state.cartItems[FindIndex].cartQuantity -= 1;
-        toast.success(`${action.payload.name} decresed by one`);
-      } else if (state.cartItems[FindIndex].cartQuantity === 1) {
-        // Remove from cart
-        const NewCartItem = state.cartItems.filter(
+        if (found) Object.assign(found, product, { cartQuantity });
+        else state.cartItems.push({ ...product, cartQuantity });
+
+        toast.success(
+          cartQuantity < wanted
+            ? `Only ${product.inStock} left, so your cart has ${cartQuantity}`
+            : "Added to cart",
+          { product }
+        );
+        save(state);
+      })
+      // payload: { id, quantity }
+      .addCase("SET_QUANTITY", (state, action) => {
+        const { id, quantity } = action.payload;
+        const item = state.cartItems.find((i) => i.id === id);
+        if (item) item.cartQuantity = Math.max(1, quantity);
+        save(state);
+      })
+      .addCase("REMOVE_FROM_CART", (state, action) => {
+        state.cartItems = state.cartItems.filter(
           (item) => item.id !== action.payload.id
         );
-        state.cartItems = NewCartItem;
-        toast.success(`${action.payload.name} Remove to cart`);
-      }
-      localStorage.setItem("cartItems", JSON.stringify(state.cartItems));
-    },
-    REMOVE_FROM_CART: (state, action) => {
-      // Remove from cart
-      const NewCartItem = state.cartItems.filter(
-        (item) => item.id !== action.payload.id
-      );
-      state.cartItems = NewCartItem;
-      toast.success(`${action.payload.name} Remove to cart`);
-      localStorage.setItem("cartItems", JSON.stringify(state.cartItems));
-    },
-    CLEAR_CART: (state) => {
-      state.cartItems = [];
-      toast.success(`Cart Clear`, { position: "top-left" });
-      localStorage.setItem("cartItems", JSON.stringify(state.cartItems));
-    },
-    CALCULATE_SUBTOTAL: (state, action) => {
-      const cartItems = action.payload;
-
-      if (cartItems.length === 0) {
-      } else {
-        const PriceArray = [];
-        cartItems.map((item) => {
-          const { price, cartQuantity } = item;
-          const TotalAmmount = price * cartQuantity;
-          return PriceArray.push(TotalAmmount);
+        save(state);
+      })
+      // Keep price, name and stock in the cart the same as in the shop
+      .addCase("STORE_PRODUCTS", (state, action) => {
+        state.cartItems = state.cartItems.flatMap((item) => {
+          const product = action.payload.find((p) => p.id === item.id);
+          if (!product) return [];
+          const most = Math.max(1, product.inStock);
+          return { ...product, cartQuantity: Math.min(item.cartQuantity, most) };
         });
-        const SubTotal = PriceArray.reduce((a, b) => {
-          return a + b;
-        });
-        const AllQuantity = [];
-        cartItems.map((item) => {
-          const { cartQuantity } = item;
-          return AllQuantity.push(cartQuantity);
-        });
-        const TotalQantity = AllQuantity.reduce((a, b) => {
-          return a + b;
-        });
-        state.cartTotalQuantity = TotalQantity;
-        state.cartTotalAmmount = SubTotal;
-      }
-    },
-
-    SAVE_PERVIOUS_URL: (state, action) => {
-      state.perviousUrl = action.payload;
-    },
+        save(state);
+      })
+      .addCase("CLEAR_CART", (state) => {
+        state.cartItems = [];
+        save(state);
+      })
+      .addCase("SAVE_PERVIOUS_URL", (state, action) => {
+        state.perviousUrl = action.payload;
+      });
   }
 );

@@ -1,35 +1,43 @@
-import { collection, onSnapshot, orderBy, query } from "firebase/firestore";
+import { collection, onSnapshot, orderBy, query, where } from "firebase/firestore";
 import { useEffect, useState } from "react";
-import { toast } from "react-toastify";
+import { toast } from "../../utils/toast";
 import { db } from "../../Firebase/config";
 
-const useFetchCollection = (colllectionName) => {
+const time = (item) => item.CreateAt?.seconds || 0;
+
+// Live list from Firebase, newest first. Give field and value to download only
+// the matching items, for example useFetchCollection("orders", "userId", id).
+// Nothing is downloaded while the value is still unknown (null).
+const useFetchCollection = (name, field, value) => {
   const [data, setData] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
-  // Get Collection form firebase
   useEffect(() => {
-    const GetCollection = () => {
-      setIsLoading(true);
-      try {
-        const DocRef = collection(db, colllectionName);
-        const q = query(DocRef, orderBy("CreateAt", "desc"));
+    setData([]);
+    setIsLoading(true);
+    setFailed(false);
+    if (field && !value) return undefined;
 
-        onSnapshot(q, (snapshot) => {
-          const AllData = snapshot.docs.map((doc) => ({
-            id: doc.id,
-            ...doc.data(),
-          }));
-          setData(AllData);
-          setIsLoading(false);
-        });
-      } catch (error) {
-        toast(error.message);
+    return onSnapshot(
+      query(
+        collection(db, name),
+        field ? where(field, "==", value) : orderBy("CreateAt", "desc")
+      ),
+      (snapshot) => {
+        const list = snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }));
+        setData(field ? list.sort((a, b) => time(b) - time(a)) : list);
+        setIsLoading(false);
+      },
+      () => {
+        toast.error(`The ${name} could not be loaded. Please refresh the page.`);
+        setFailed(true);
         setIsLoading(false);
       }
-    };
-    GetCollection();
-  }, [colllectionName]);
-  return { data, isLoading };
+    );
+  }, [name, field, value]);
+
+  return { data, isLoading, failed };
 };
+
 export default useFetchCollection;

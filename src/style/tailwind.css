@@ -1,0 +1,178 @@
+@layer theme, base, components, utilities;
+
+/* Tailwind's own reset ("preflight") is replaced by the small reset below.
+   It works inside elements with the "tw" class. */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source("../");
+
+@theme {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-display: "Bebas Neue", "Arial Narrow", sans-serif;
+
+  --color-ink: #111111;
+  --color-charcoal: #39393b;
+  --color-mute: #707072;
+  --color-edge: #cacacb;
+  --color-line: #e5e5e5;
+  --color-cloud: #f5f5f5;
+  --color-sale: #d30005;
+
+  --animate-rise: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-lift: lift 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  --animate-settle: settle 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  --animate-fade: fade 0.25s ease-out;
+  --animate-panel: panel 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-drop: drop 0.18s cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-pop: pop 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-slide-in: slide 0.32s cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-slide-out: slide-out 0.24s cubic-bezier(0.4, 0, 0.8, 0.4) forwards;
+  --animate-toast: toast 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+  @keyframes toast {
+    from {
+      opacity: 0;
+      transform: translateY(-16px) scale(0.96);
+    }
+  }
+  @keyframes lift {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+  @keyframes settle {
+    from {
+      transform: scale(1.06);
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes panel {
+    from {
+      opacity: 0;
+      transform: translateY(-24px);
+    }
+  }
+  @keyframes drop {
+    from {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.97);
+    }
+  }
+  @keyframes pop {
+    from {
+      transform: scale(0.4);
+    }
+  }
+  @keyframes slide {
+    from {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes slide-out {
+    to {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(30%);
+    }
+  }
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  .tw {
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  .tw :where(*, ::before, ::after) {
+    border: 0 solid;
+  }
+  .tw :where(a) {
+    color: inherit;
+    text-decoration: inherit;
+  }
+  .tw :where(h1, h2, h3) {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+  .tw :where(button, input, select, textarea) {
+    font: inherit;
+    color: inherit;
+    background: transparent;
+  }
+  .tw :where(button, summary) {
+    cursor: pointer;
+  }
+  .tw :where(ul) {
+    list-style: none;
+  }
+  .tw :where(img, svg) {
+    display: block;
+  }
+  .tw :where(a, button, summary):focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+
+  /* Every page fades in. The home page starts with its own hero animation. */
+  main.tw:not(.\@container) {
+    animation: fade 0.3s ease-out;
+  }
+
+  /* Used by Reveal.jsx */
+  .reveal-wait {
+    opacity: 0;
+  }
+  .reveal-go {
+    animation: fade 0.5s ease-out;
+  }
+  .reveal-go.stagger > *,
+  .reveal-go .stagger > *,
+  .cards > a {
+    animation: lift 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  .stagger > :nth-child(2),
+  .cards > :nth-child(2) {
+    animation-delay: 70ms;
+  }
+  .stagger > :nth-child(3),
+  .cards > :nth-child(3) {
+    animation-delay: 140ms;
+  }
+  .stagger > :nth-child(4),
+  .cards > :nth-child(4) {
+    animation-delay: 210ms;
+  }
+  .stagger > :nth-child(n + 5),
+  .cards > :nth-child(n + 5) {
+    animation-delay: 280ms;
+  }
+
+  /* For people who turned off animations on their device. The loading circle
+     and the grey boxes keep moving. */
+  @media (prefers-reduced-motion: reduce) {
+    :not(.animate-spin, .animate-pulse),
+    ::before,
+    ::after,
+    ::backdrop {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
