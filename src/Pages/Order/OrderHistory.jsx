@@ -1,129 +1,108 @@
-
-import React, { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
-import CustomComponents from "../../Components/CustomComponents/CustomComponents";
+import React, { useState } from "react";
+import { useSelector } from "react-redux";
 import useFetchCollection from "../../Components/CustomHooks/useFetchCollection";
-import Loader from "../../Components/Loader/Loader";
-import PaginationComponet from "../../Components/PaginationComponet/PaginationComponet";
-import "./orderHistory.scss";
+import Button from "../../Components/ui/Button";
+import Loading from "../../Components/ui/Loading";
+import LoginNeeded from "../../Components/ui/LoginNeeded";
+import Message from "../../Components/ui/Message";
+import OrderSteps from "../../Components/ui/OrderSteps";
+import Pages from "../../Components/ui/Pages";
+import Photo from "../../Components/ui/Photo";
+import { formatPrice } from "../../utils/formatPrice";
+import { orderDate, orderNumber } from "../../utils/orders";
 
-function OrderHistory() {
-  const { data, isLoading } = useFetchCollection("orders");
-  
-  const dispatch = useDispatch();
-  const navigate = useNavigate();
-  const { OrderItems } = useSelector((state) => state.orders);
+const PER_PAGE = 10;
+
+function MyOrders() {
   const { userId } = useSelector((state) => state.auth);
+  const { data, isLoading } = useFetchCollection("orders", "userId", userId);
+  const [page, setPage] = useState(1);
 
-  const FilterOrders = OrderItems.filter((item) => item.userId === userId);
+  if (isLoading) return <Loading />;
+  if (data.length === 0) {
+    return (
+      <Message
+        title="No orders yet"
+        text="When you buy something, you can follow it here."
+        actions={[["Shop all products", "/products"]]}
+      />
+    );
+  }
 
-  //Pagination
-  const [currentPage, setCurrentPage] = useState(1);
-  const [perPage] = useState(10);
-  const IndexOfLastProduct = currentPage * perPage;
-  const IndexOfFirstProduct = IndexOfLastProduct - perPage;
-  const CurrentOrders = FilterOrders.slice(
-    IndexOfFirstProduct,
-    IndexOfLastProduct
-  );
-
-  // Save order in Redux
-  useEffect(() => {
-    dispatch({
-      type: "SAVE_ORDERS",
-      payload: data,
-    });
-  }, [data, dispatch]);
-
-  const redirectOrderDetails = (id) => {
-    navigate(`/order-details/${id}`);
-  };
+  // The newest order that is still on its way gets the big box at the top
+  const active = data.find((o) => o.orderStatus !== "Delivered");
+  const others = data.filter((o) => o !== active);
+  const shown = others.slice((page - 1) * PER_PAGE, page * PER_PAGE);
 
   return (
-    <>
-      {FilterOrders.length === 0 ? (
-        <CustomComponents
-          heading={"NO ORDER FOUND"}
-          pera={"Click below button and  go to shop"}
-          url={"/products"}
-          btnText={"go to shop"}
-        />
-      ) : (
-        <div className="orderHistory">
-          {isLoading ? (
-            <Loader />
-          ) : (
-            <section>
-              <h1>Order history</h1>
-              <p>Click view button and go to order details Page</p>
-              <table>
-                <thead>
-                  <tr>
-                    <th>ID</th>
-                    <th>Date</th>
-                    <th>Payment</th>
-                    <th>Total Amount</th>
-                    <th>Status</th>
-                    <th>Track Order</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {CurrentOrders.map((item) => {
-                    const {
-                      id,
-                      orderAmount,
-                      orderDate,
-                      orderStatus,
-                      paymentMethod,
-                    } = item;
-                    return (
-                      <tr key={id} >
-                        <td>
-                          <b>{`#${id}`}</b>
-                        </td>
-                        <td>{orderDate}</td>
-                        <td>
-                          {paymentMethod === "COD" ? (
-                            <span>Cash</span>
-                          ) : (
-                            <span className="success-message"> Paid </span>
-                          )}
-                        </td>
-                        <td>{`₹ ${orderAmount}`}</td>
-                        <td>
-                          {orderStatus === "Delivered" ? (
-                            <span className="success-message">
-                              {orderStatus}
-                            </span>
-                          ) : (
-                            <span className="processing-message">
-                              {orderStatus}
-                            </span>
-                          )}
-                        </td>
-                        <td>
-                        <button onClick={() => redirectOrderDetails(id)} >View</button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </section>
-          )}
-          {FilterOrders.length >= perPage ? (
-            <PaginationComponet
-              setCurrentPage={setCurrentPage}
-              perPage={perPage}
-              totalProducts={FilterOrders.length}
-            />
-          ) : (
-            ""
-          )}
-        </div>
+    <div className="mx-auto max-w-[1200px] px-4 pt-8 pb-16 md:px-12 md:pt-12">
+      <h1 className="mb-6 text-[28px] font-medium md:text-[32px]">My orders</h1>
+
+      {active && (
+        <section className="mb-4 bg-cloud p-5 md:p-8">
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-medium">{active.orderStatus}</h2>
+              <p className="text-mute">
+                Order {orderNumber(active.id)}, {orderDate(active)}
+              </p>
+            </div>
+            <Button to={`/order-details/${active.id}`}>View order</Button>
+          </div>
+          <OrderSteps status={active.orderStatus} />
+        </section>
       )}
-    </>
+
+      <ul className="m-0 p-0">
+        {shown.map((order) => (
+          <li
+            key={order.id}
+            className="flex flex-wrap items-center gap-x-5 gap-y-4 border-b border-line py-6"
+          >
+            <div className="flex gap-2">
+              {(order.cartItems || []).slice(0, 2).map((item) => (
+                <Photo key={item.id} product={item} sizes="80px" className="size-20" />
+              ))}
+            </div>
+            <div className="min-w-40 flex-1">
+              <h2 className="font-medium">Order {orderNumber(order.id)}</h2>
+              <p className="text-sm text-mute">{orderDate(order)}</p>
+              <p
+                className={`text-sm font-medium ${
+                  order.orderStatus === "Delivered" ? "text-[#007d48]" : ""
+                }`}
+              >
+                {order.orderStatus}
+              </p>
+            </div>
+            <div className="flex w-full items-center justify-between gap-6 sm:w-auto">
+              <p className="font-medium">{formatPrice(order.orderAmount)}</p>
+              <Button to={`/order-details/${order.id}`} variant="soft" small>
+                View order
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <div className="mt-10">
+        <Pages
+          page={page}
+          count={Math.ceil(others.length / PER_PAGE)}
+          onChange={setPage}
+        />
+      </div>
+    </div>
+  );
+}
+
+function OrderHistory() {
+  return (
+    <LoginNeeded>
+      <main className="tw bg-white">
+        <MyOrders />
+      </main>
+    </LoginNeeded>
   );
 }
 

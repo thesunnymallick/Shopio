@@ -1,0 +1,91 @@
+rules_version = '2';
+
+// Who can read and change the database. Firebase does not read this file by
+// itself: copy it to Firebase console > Firestore Database > Rules and press
+// Publish. The email in isAdmin() must be your admin email.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'alfesunnymallick800@gmail.com';
+    }
+
+    match /products/{id} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      // A customer's order may only lower the stock
+      allow update: if isAdmin() || (
+        request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['inStock', 'EditedAt'])
+        && request.resource.data.inStock < resource.data.inStock
+        && request.resource.data.inStock >= 0
+      );
+    }
+
+    // Orders have addresses and phone numbers: only for the customer and you
+    match /orders/{id} {
+      allow read: if isAdmin()
+        || (request.auth != null && resource.data.userId == request.auth.uid);
+      allow create: if request.auth != null
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.orderStatus == 'Placed';
+      allow update, delete: if isAdmin();
+    }
+
+    // The list of accounts for the admin. Everyone saves only their own
+    match /users/{id} {
+      allow read, delete: if isAdmin();
+      allow create, update: if request.auth != null
+        && request.auth.uid == id
+        && request.resource.data.keys().hasOnly(
+             ['name', 'email', 'photo', 'CreateAt', 'lastSeen'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 200
+        // Only photos from Google, so nobody can show you another picture
+        && request.resource.data.get('photo', '').matches(
+             '^(https://[a-z0-9-]+[.]googleusercontent[.]com/.{1,1000})?$')
+        && request.resource.data.CreateAt is timestamp
+        && request.resource.data.lastSeen is timestamp;
+    }
+
+    match /reviews/{id} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.rating is number
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5;
+      allow update, delete: if isAdmin();
+    }
+
+    // Totals for the visitors part of the dashboard. Visitors are not logged
+    // in, so everyone may add 1 to today's numbers, and do nothing else.
+    match /visits/{day} {
+      function before() {
+        return resource == null ? {} : resource.data;
+      }
+      function adds(name) {
+        return request.resource.data.get(name, 0) is int
+          && request.resource.data.get(name, 0) - before().get(name, 0) in [0, 1];
+      }
+      function isToday() {
+        let d = day.split('-');
+        let start = timestamp.date(int(d[0]), int(d[1]), int(d[2]));
+        // Days start in India, 5.5 hours before UTC
+        let now = request.time + duration.value(330, 'm');
+        return now >= start - duration.value(5, 'm')
+          && now < start + duration.value(1445, 'm');
+      }
+      allow read: if isAdmin();
+      allow create, update: if day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && isToday()
+        && request.resource.data.day == day
+        && request.resource.data.keys().hasOnly(
+             ['day', 'visitors', 'views', 'products', 'carts', 'checkouts'])
+        && adds('visitors') && adds('views') && adds('products')
+        && adds('carts') && adds('checkouts');
+    }
+  }
+}

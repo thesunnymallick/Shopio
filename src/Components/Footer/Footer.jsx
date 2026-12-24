@@ -1,70 +1,124 @@
 import React from "react";
-import "./footer.scss";
-import { SocialIcons } from "../Header/MobileNavBar";
 import { Link } from "react-router-dom";
-import { HashLink } from "react-router-hash-link";
+import { FiPlus } from "react-icons/fi";
+import { CATEGORIES, categoryUrl } from "../../utils/categories";
+import { mailLink, phoneLink, SHOP } from "../../utils/shopInfo";
+import { SOCIAL } from "../../utils/social";
+
+const GROUPS = [
+  {
+    title: "Shop",
+    links: [
+      ["All products", "/products"],
+      ...CATEGORIES.map((c) => [c.label, categoryUrl(c.value)]),
+    ],
+  },
+  {
+    title: "Account",
+    links: [
+      ["Log in", "/login"],
+      ["Create account", "/register"],
+      ["My orders", "/order-history"],
+      ["Cart", "/cart"],
+    ],
+  },
+  {
+    title: "Shop.io",
+    links: [
+      ["About", "/about"],
+      ["Contact us", "/contact"],
+      ["Privacy policy", "/privacy"],
+      ["Terms & conditions", "/terms"],
+      ["Shipping", "/terms#shipping"],
+      ["Returns and refunds", "/terms#returns"],
+    ],
+  },
+];
+
+const Links = ({ links }) => (
+  <ul>
+    {links.map(([label, to]) => (
+      <li key={label}>
+        <Link
+          to={to}
+          className="inline-block py-1.5 text-sm text-mute hover:text-ink"
+        >
+          {label}
+        </Link>
+      </li>
+    ))}
+  </ul>
+);
+
 function Footer() {
   return (
-    <>
-      <div className="footer">
-        <section className="footer-1">
-          <div>
-            <Link to="/">
-              <h1>Shop</h1>
-              <span>.io</span>
-            </Link>
-          </div>
-          <div>
-            <input type="email" placeholder="Enter your email" />
-            <button>Subscribe</button>
-          </div>
-        </section>
+    <footer className="tw border-t border-line bg-white">
+      <div className="mx-auto max-w-[1920px] px-4 pt-2 pb-8 md:px-12 md:pt-12">
+        {/* Phones: groups that open and close */}
+        <div className="md:hidden">
+          {GROUPS.map(({ title, links }) => (
+            <details key={title} className="group border-b border-line">
+              <summary className="flex h-14 list-none items-center justify-between font-medium [&::-webkit-details-marker]:hidden">
+                {title}
+                <FiPlus
+                  size={20}
+                  strokeWidth={1.5}
+                  aria-hidden
+                  className="transition-transform group-open:rotate-45"
+                />
+              </summary>
+              <div className="pb-4">
+                <Links links={links} />
+              </div>
+            </details>
+          ))}
+        </div>
 
-        <section className="footer-2">
-          <div className="footer-2-1">
-            <h1>Contact us</h1>
-            <p>Chandai, Borjora </p>
-            <p>Bankura, WestBengal</p>
-            <p>722208</p>
-            <p>+916297179586</p>
-            <p>alfesunnymallick800@gmail.com</p>
-
-            <div className="socil-icon">
-              {SocialIcons.map((i, index) => (
-                <a href={i.url} key={index} target="blank">
-                  {i.icon}
-                </a>
-              ))}
+        <div className="hidden grid-cols-[1fr_1fr_1fr_auto] gap-6 md:grid xl:grid-cols-4">
+          {GROUPS.map(({ title, links }) => (
+            <div key={title}>
+              <h2 className="mb-2 font-medium">{title}</h2>
+              <Links links={links} />
             </div>
+          ))}
+          <div>
+            <h2 className="mb-2 font-medium">Talk to us</h2>
+            <a
+              href={phoneLink}
+              className="inline-block py-1.5 text-sm text-mute hover:text-ink"
+            >
+              {SHOP.phone}
+            </a>
+            <a
+              href={mailLink}
+              className="block py-1.5 text-sm text-mute hover:text-ink"
+            >
+              {SHOP.email}
+            </a>
           </div>
-          <div className="footer-2-2">
-            <h1>infromation</h1>
-            <Link to="/">Privacy Policy</Link>
-            <Link to="/">Refund Policy</Link>
-            <Link to="/">Shipping Policy</Link>
-            <Link to="/">Terms & Conditions</Link>
-            <Link to="/">Blogs</Link>
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 md:mt-10">
+          <p className="text-xs font-medium text-mute">
+            © {new Date().getFullYear()} Shop.io
+          </p>
+          <div className="-mx-2.5 flex">
+            {SOCIAL.map(([label, url, Icon]) => (
+              <a
+                key={label}
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={label}
+                className="p-2.5 text-mute hover:text-ink"
+              >
+                <Icon size={20} strokeWidth={1.5} aria-hidden />
+              </a>
+            ))}
           </div>
-          <div className="footer-2-3">
-            <h1>Account</h1>
-            <Link to="/">Home</Link>
-            <Link to="/about">About</Link>
-            <HashLink to="/#services">Services</HashLink>
-            <Link to="/contact">Contact</Link>
-          </div>
-          <div className="footer-2-4">
-            <h1>Quick Links</h1>
-            <Link to="/products">Laptop</Link>
-            <Link to="/products">Headphone</Link>
-            <Link to="/products">Phone</Link>
-            <Link to="/products">Watch</Link>
-          </div>
-        </section>
-        <section className="footer-3">
-          <p> ©2023:Powered by Sunny Mallick</p>
-        </section>
+        </div>
       </div>
-    </>
+    </footer>
   );
 }
 

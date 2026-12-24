@@ -1,124 +1,129 @@
+<div align="center">
 
-# Shop.io E-commerce Website
-Shop.io is a full-fledged e-commerce website that enables users to register with their email and password, and also login using Google authentication. It allows users to reset their password if they forget it. Shop.io provides users with the option of making payments via cash on delivery or debit card using Stripe API. Users can browse, filter, and search for products by category, brand, and price. Admin users can add, delete, and update product information, view all orders, and change order statuses as per requirement 
+<img src="public/logo192.png" alt="" width="88" />
 
-### Features:
-- Users can register with their email and password or use Google authentication to sign up or log in. The system also allows for password resetting if needed.
+# Shop.io
 
-- Users can search for products by entering keywords in the search bar. They can filter products by category, brand, and price.
+**An online shop for fashion, laptops, phones, headphones and electronics,<br />with a full admin panel.**
 
-- Users can contact the website owner using the EmailJS library
+[**Live website**](https://shopio.onrender.com/) · [Portfolio](https://sunnymallick.vercel.app/) · [LinkedIn](https://www.linkedin.com/in/thesunnymallick/)
 
-- Users can place orders using cash on delivery or debit card payments through the Stripe API.
+</div>
 
-- Admin users have the ability to add, delete, and update products, as well as view all orders and change order statuses as needed.
+![Shop.io home page](screenshots/home.webp)
 
+I started Shop.io in 2023 with Create React App. In December 2026 I redesigned every page, moved it to Vite and Tailwind CSS, and made it faster: the first download went from 466 KB to about 180 KB of code.
 
-## Tools/Libraries 
+## Features
 
+**For customers**
 
-- React
-- React Hooks
-- Scss
-- react-router-dom
-- Redux
-- Redux-toolkit
-- firebase
-- EmailJS
-- Material UI
-- local Storage
+- Create an account with email and password or with Google, and reset a forgotten password
+- Search that shows products while you type
+- Filter by category, brand and price, and sort the results
+- Cart, checkout, and payment by card (Stripe) or cash on delivery
+- Follow each order from placed to delivered, and review the products
+- Works on phones, tablets and computers
 
-## Live Deployment   
+**For the shop owner**
 
+- Dashboard with earnings, visitors by day, orders by status and low stock
+- Add, edit and delete products, with photo upload
+- See all orders and change their status
+- See all users, with their orders and how much they spent
 
- https://shopio.onrender.com/
+**Behind the scenes**
 
+- The server takes prices from the database, so nobody can change the total in the browser
+- Database rules let customers see only their own orders
+- Page titles, a sitemap and product data for Google
+- Photos in several sizes, and pages that load only when they are opened
 
-## How to Use
+## Screenshots
 
-- Create a Firebase project and add your Firebase configuration to a .env file in the root directory.
+The people, orders and visitor numbers in these pictures are made up.
 
- - Create a Stripe account and add your Stripe    API keys to the .env file.
+| | |
+|---|---|
+| ![Shop by category](screenshots/home-categories.webp) | ![All products with filters](screenshots/products.webp) |
+| ![Product page](screenshots/product.webp) | ![Search](screenshots/search.webp) |
+| ![Cart](screenshots/cart.webp) | ![Checkout](screenshots/checkout.webp) |
+| ![My orders](screenshots/my-orders.webp) | ![Order details](screenshots/order-details.webp) |
+| ![Log in](screenshots/login.webp) | ![About page](screenshots/about.webp) |
 
-- Create an EmailJS account and add your EmailJS user ID to the .env file.
+### On a phone
 
- - Install all dependencies
+![Home, products, product, cart and dashboard on a phone](screenshots/phone.webp)
+
+### Admin panel
+
+![Admin dashboard](screenshots/admin-dashboard.webp)
+
+| | |
+|---|---|
+| ![Admin products](screenshots/admin-products.webp) | ![Admin orders](screenshots/admin-orders.webp) |
+| ![Admin users](screenshots/admin-users.webp) | |
+
+## Built with
+
+| | |
+|---|---|
+| Website | React 18, React Router, Redux Toolkit, Tailwind CSS, Vite |
+| Log in and database | Firebase Authentication and Cloud Firestore |
+| Payment | Stripe, with a small Express server |
+| Photos and messages | Cloudinary and EmailJS |
+
+## Run it on your computer
+
+You need [Node.js](https://nodejs.org/) 22 and free accounts at Firebase, Stripe, Cloudinary and EmailJS.
+
+**1. Get the code**
 
 ```bash
-  npm install
+git clone https://github.com/thesunnymallick/Shopio.git
+cd Shopio
+npm install
 ```
 
-- Start the locally frontend
+**2. Add your keys** in a new file named `.env`
 
 ```bash
-  npm run start:frontend
+# Website. Everyone can read these, so never put a secret key here
+REACT_APP_FB_API_KEY=
+REACT_APP_ADMIN_EMAIL=
+REACT_APP_STRIPE_PK=
+REACT_APP_CLOUDINARY_CLOUD_NAME=
+REACT_APP_CLOUDINARY_UPLOAD_PRESET=
+REACT_APP_MY_EMAILJS_SERVICE_ID=
+
+# Server only. Keep it secret
+STRIPE_PRIVATE_KEY=
 ```
-- Start the locally backend
+
+`REACT_APP_ADMIN_EMAIL` is the account that can open the admin panel. The Cloudinary upload preset must be "unsigned".
+
+**3. Use your own projects**
+
+- **Firebase:** change the project details in `src/Firebase/config.js`, and the project name in `server.js` and `vite.config.mjs`.
+- **Database rules:** put your admin email in `firestore.rules`, then publish the file in Firebase console → Firestore Database → Rules. Without these rules, customer data is not protected.
+- **Payment server:** change `API` in `src/Pages/Payment/Payment.jsx` to `http://localhost:4242/create-payment-intent`.
+- **EmailJS:** change the template and public key in `src/Pages/Contact/Contact.jsx`.
+
+**4. Start it**
+
 ```bash
-  npm run start:backend
+npm run start:frontend   # website, http://localhost:3000
+npm run start:backend    # payment server, http://localhost:4242
 ```
 
+## Put it online
 
+`npm run build` makes the finished website in the `build` folder. Host that folder as a static site, and send every address to `index.html`. The payment server starts with `npm start`.
 
+If your address is not `shopio.onrender.com`, change it in `src/utils/site.mjs`, `index.html` and `public/robots.txt`.
 
+## Credits
 
+Where the sample photos come from is in [photo-sources.md](photo-sources.md).
 
-
-
-
-## 🔗 Links
-[![portfolio](https://img.shields.io/badge/my_portfolio-000?style=for-the-badge&logo=ko-fi&logoColor=white)](https://thesunnymallick.vercel.app/)
-
-[![linkedin](https://img.shields.io/badge/linkedin-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/thesunnymallick/)
-
-[![linkedin](https://img.shields.io/badge/instagram-e95950?style=for-the-badge&logo=instagram&logoColor=white)](https://www.instagram.com/themallicksunny/)
-
-## Demo
-
-### Home Page
-![homePage](https://user-images.githubusercontent.com/81466855/229351577-3e1acf7d-e325-47b0-a670-d4df6fe08139.png)
-![homePage-1](https://user-images.githubusercontent.com/81466855/229351583-5b25e34f-0b97-48d6-8898-c9032133ba2b.png)
-![homePage-2](https://user-images.githubusercontent.com/81466855/229351587-b71faf83-3130-4086-8a8d-adc475f25853.png)
-### Store Page
-![StorePage](https://user-images.githubusercontent.com/81466855/229351608-1da0f77a-3264-44d4-a064-ea280ac99ef1.png)
-![filter-4](https://user-images.githubusercontent.com/81466855/229351566-38b0cbf3-c599-4d19-9647-4ede3d7475c2.png)
-![filterCategory](https://user-images.githubusercontent.com/81466855/229351569-656db240-91b0-414d-9a1e-6e96f1e4021e.png)
-![gridView](https://user-images.githubusercontent.com/81466855/229351575-063d1da8-1754-421f-8ee9-939d38bcd05f.png)
-
-
-### Cart
-![cartPage](https://user-images.githubusercontent.com/81466855/229351633-7f26c993-c857-447f-b783-35ae7218a425.png)
-
-### Checkout
-![checkout](https://user-images.githubusercontent.com/81466855/229351634-b7838d23-84ec-4997-9a74-4e66d0281f7f.png)
-![payment](https://user-images.githubusercontent.com/81466855/229351593-c972de2f-4565-4d13-abec-11f2115d247f.png)
-
-### Order history
-![orderDetailsPage](https://user-images.githubusercontent.com/81466855/229351590-a1bc63bc-4ee4-4a47-99e0-1ef95617e46a.png)
-![OrderHistoryPage](https://user-images.githubusercontent.com/81466855/229351591-889164e1-feba-4ab3-9e25-7af41bc4b54a.png)
-
-### Admin Dashboard
-
-![adminDashboard](https://user-images.githubusercontent.com/81466855/229351631-6eb10a9e-fa5c-4610-b081-3e4cfd6304f6.png)
-![viewallOrders](https://user-images.githubusercontent.com/81466855/229351610-bed0eb9a-9328-49b1-84dc-1ec13fbd0902.png)
-![viewallProducts](https://user-images.githubusercontent.com/81466855/229351613-b6716ed1-6433-428b-be01-2a90a4ab55a3.png)
-![addProduct](https://user-images.githubusercontent.com/81466855/229351628-3e898747-d326-4d8b-be2d-d5c21267dcbc.png)
-
-### login and register
-
-![loginPage](https://user-images.githubusercontent.com/81466855/229351589-3f2d54c1-e8a8-4af8-89aa-43fdd9540df2.png)
-![ReagisterPage](https://user-images.githubusercontent.com/81466855/229351596-76ae0a9e-6ff5-4c86-aef3-d265b26546aa.png)
-![ReastPassword](https://user-images.githubusercontent.com/81466855/229351597-07005a04-34a4-4beb-878f-bc8b78a533c7.png)
-
-
-### contact us and about page
-![aboutPage](https://user-images.githubusercontent.com/81466855/229351618-254b7634-a2cc-47cd-b592-694f4c25afdf.png)
-![contactusPage](https://user-images.githubusercontent.com/81466855/229351552-84977c39-c3db-4261-9d2c-413b023ae6ba.png)
-
-
-
-
-
-
-
-
+Made by [Sunny Mallick](https://sunnymallick.vercel.app/).

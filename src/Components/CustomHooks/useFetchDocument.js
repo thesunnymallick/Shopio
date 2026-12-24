@@ -1,33 +1,31 @@
-import { doc, getDoc } from "firebase/firestore";
+import { doc, onSnapshot } from "firebase/firestore";
 import { useEffect, useState } from "react";
-import { toast } from "react-toastify";
+import { toast } from "../../utils/toast";
 import { db } from "../../Firebase/config";
 
-function useFetchDocument(collectionName, documentId) {
-  const [isLoading, setIsLoading] = useState(false);
-  const [document, setDocument] = useState([]);
+// One live item from Firebase. "document" is null when it does not exist.
+function useFetchDocument(name, id) {
+  const [document, setDocument] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Get Document from firebase
   useEffect(() => {
-    const GetDocument = async () => {
-      setIsLoading(true);
-      const docRef = doc(db, collectionName, documentId);
-      const docSnap = await getDoc(docRef);
-      if (docSnap.exists()) {
-        const obj = {
-          id: documentId,
-          ...docSnap.data(),
-        };
+    setDocument(null);
+    setIsLoading(true);
 
+    return onSnapshot(
+      doc(db, name, id),
+      (snapshot) => {
+        setDocument(
+          snapshot.exists() ? { ...snapshot.data(), id: snapshot.id } : null
+        );
         setIsLoading(false);
-        setDocument(obj);
-      } else {
+      },
+      () => {
+        toast.error("This page could not be loaded. Please refresh it.");
         setIsLoading(false);
-        toast.error("No Document Found");
       }
-    };
-    GetDocument();
-  }, [collectionName, documentId]);
+    );
+  }, [name, id]);
 
   return { document, isLoading };
 }

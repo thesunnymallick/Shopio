@@ -1,91 +1,115 @@
-import { useRef } from "react";
-import { Button, TextField } from "@mui/material";
-import React from "react";
-import "./contact.scss";
+import React, { useState } from "react";
 import emailjs from "@emailjs/browser";
-import { toast } from "react-toastify";
+import { toast } from "../../utils/toast";
+import { FiMail, FiMapPin, FiPhone } from "react-icons/fi";
+import Button from "../../Components/ui/Button";
+import Field from "../../Components/ui/Field";
+import { mailLink, mapLink, phoneLink, SHOP } from "../../utils/shopInfo";
+
+const WAYS = [
+  [FiPhone, "Call", SHOP.phone, "Call now", phoneLink],
+  [FiMail, "Email", SHOP.email, "Write an email", mailLink],
+  [FiMapPin, "Address", SHOP.address, "Open in Google Maps", mapLink],
+];
+
+const ANSWERS = [
+  [
+    "Where is my order?",
+    "Open My orders. You can see each step, from placed to delivered.",
+  ],
+  ["How can I pay?", "By card through Stripe, or in cash when the order arrives."],
+  ["Is shipping free?", "Yes, on orders over ₹200."],
+];
 
 function Contact() {
-  const form = useRef();
-  // Send Email to admin form contact from
-  const sendEmail = (e) => {
+  const [busy, setBusy] = useState(false);
+
+  // Sends the message to the shop's email
+  const onSubmit = async (e) => {
     e.preventDefault();
-    emailjs
-      .sendForm(
-        process.env.REACT_APP_MY_EMAILJS_SERVICE_ID,
+    const form = e.target;
+    setBusy(true);
+    try {
+      await emailjs.sendForm(
+        import.meta.env.REACT_APP_MY_EMAILJS_SERVICE_ID,
         "template_4gm4qw9",
-        form.current,
+        form,
         "PrknSKVZ6AzczCFri"
-      )
-      .then(
-        (result) => {
-          toast.success("Message Sent");
-          e.target.reset();
-        },
-        (error) => {
-          toast.error(error.text);
-          e.target.reset();
-        }
       );
+      toast.success("Your message is sent");
+      form.reset();
+    } catch {
+      toast.error(`Your message was not sent. Try again, or write to ${SHOP.email}`);
+    }
+    setBusy(false);
   };
 
   return (
-    <div className="conatct">
-      <div className="contact-form">
-        <form ref={form} onSubmit={sendEmail}>
-          <h1>Contact Us</h1>
-          <TextField
-            id="outlined-basic"
-            label="Enter your name"
-            fullWidth={true}
-            variant="outlined"
-            name="user_name"
-            required
-          />
-          <TextField
-            id="outlined-basic"
-            label="Enter your email"
-            fullWidth={true}
-            variant="outlined"
-            name="user_email"
-            required
-          />
-          <TextField
-            id="outlined-basic"
-            label="Enter your subject"
-            fullWidth={true}
-            variant="outlined"
-            name="subject"
-            required
-          />
+    <main className="tw mx-auto max-w-[1920px] bg-white px-4 pt-8 pb-16 md:px-12 md:pt-16 md:pb-20">
+      <h1 className="font-display text-[clamp(112px,17vw,300px)] leading-[.8] uppercase max-md:text-[27vw]">
+        Talk to us
+      </h1>
+      <p className="mt-4 md:mt-6 md:text-2xl">
+        Question about an order or a product? Send a message.
+      </p>
 
-          <TextField
-            id="outlined-multiline-static"
-            label="Enter a message"
-            multiline
-            rows={4}
-            fullWidth={true}
-            name="message"
+      <div className="mt-8 grid gap-12 md:mt-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)] lg:gap-[8%]">
+        <form onSubmit={onSubmit} className="grid gap-5 sm:grid-cols-2">
+          <Field label="Your name" name="user_name" autoComplete="name" required />
+          <Field
+            label="Email"
+            name="user_email"
+            type="email"
+            autoComplete="email"
             required
           />
-          <Button type="submit" variant="contained">
-            {" "}
-            Send
+          <Field label="Subject" name="subject" className="sm:col-span-2" required />
+          <Field
+            as="textarea"
+            label="Message"
+            name="message"
+            rows={6}
+            placeholder="If it is about an order, add the order number."
+            className="sm:col-span-2"
+            required
+          />
+          <Button type="submit" disabled={busy} className="sm:w-52">
+            {busy ? "Sending…" : "Send message"}
           </Button>
         </form>
+
+        <ul className="m-0 p-0">
+          {WAYS.map(([Icon, title, text, action, url]) => (
+            <li key={title} className="flex gap-4 border-t border-line py-5">
+              <Icon size={24} strokeWidth={1.5} aria-hidden className="shrink-0" />
+              <div className="min-w-0">
+                <h2 className="font-medium">{title}</h2>
+                <p className="mt-0.5 mb-2 break-words text-charcoal">{text}</p>
+                <a
+                  href={url}
+                  {...(url === mapLink && { target: "_blank", rel: "noreferrer" })}
+                  className="text-sm font-medium underline underline-offset-3"
+                >
+                  {action}
+                </a>
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
-      <div className="contact-map">
-        <iframe
-          title="map"
-          src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d117057.1183653181!2d87.23013263935447!3d23.531245373546923!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x39f7710b47a89171%3A0x429e1bdb57e009dd!2sDurgapur%2C%20West%20Bengal!5e0!3m2!1sen!2sin!4v1679771402670!5m2!1sen!2sin"
-          width="100%"
-          height="100%"
-          style={{ border: 0 }}
-          loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
-        ></iframe>
-      </div>
-    </div>
+
+      <section className="mt-12 md:mt-20">
+        <h2 className="mb-4 text-2xl font-medium md:sr-only">Quick answers</h2>
+        <dl className="m-0 grid gap-6 md:grid-cols-3">
+          {ANSWERS.map(([question, answer]) => (
+            <div key={question} className="border-t border-line pt-5">
+              <dt className="font-medium">{question}</dt>
+              <dd className="m-0 mt-1 text-mute">{answer}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </main>
   );
 }
 

@@ -1,16 +1,23 @@
 import React from "react";
-import CustomComponents from "../../Components/CustomComponents/CustomComponents";
+import { useLocation } from "react-router-dom";
+import Message from "../../Components/ui/Message";
+import { orderNumber } from "../../utils/orders";
 
 function PaymentSuccessed() {
+  const orderId = useLocation().state?.orderId;
+
   return (
-    <CustomComponents
-      heading={"Order Successfull"}
-      pera={
-        "Thank you for your purchase , click button below and go order history"
-      }
-      url={"/order-history"}
-      btnText={"View Order Status"}
-    />
+    <main className="tw">
+      <Message
+        word="Thank you"
+        title={orderId ? `Order ${orderNumber(orderId)} is placed` : "Your order is placed"}
+        text="You can follow each step in My orders, from placed to delivered."
+        actions={[
+          ["View order", orderId ? `/order-details/${orderId}` : "/order-history"],
+          ["Continue shopping", "/products"],
+        ]}
+      />
+    </main>
   );
 }
 

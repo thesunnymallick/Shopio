@@ -1,0 +1,8 @@
+# How long browsers keep files (Netlify and Cloudflare Pages read this file).
+# Files in /assets get a new name when they change, so they can stay for a year.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+# Give a changed product photo a new file name, or people see the old one for
+# up to 30 days.
+/products/*
+  Cache-Control: public, max-age=2592000

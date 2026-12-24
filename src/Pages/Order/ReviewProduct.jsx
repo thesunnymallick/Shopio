@@ -1,117 +1,127 @@
-import React, { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import React, { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import CustomComponents from "../../Components/CustomComponents/CustomComponents";
-import useFetchCollection from "../../Components/CustomHooks/useFetchCollection";
-import Loader from "../../Components/Loader/Loader";
-import StarsRating from "react-star-rate";
-import { Button, TextField } from "@mui/material";
-import "./reviewProduct.scss";
-import { toast } from "react-toastify";
+import { useSelector } from "react-redux";
 import { addDoc, collection, Timestamp } from "firebase/firestore";
+import { toast } from "../../utils/toast";
+import useProducts from "../../Components/CustomHooks/useProducts";
+import Button from "../../Components/ui/Button";
+import Field from "../../Components/ui/Field";
+import Loading from "../../Components/ui/Loading";
+import LoginNeeded from "../../Components/ui/LoginNeeded";
+import Message from "../../Components/ui/Message";
+import Photo from "../../Components/ui/Photo";
+import { Star } from "../../Components/ui/Stars";
 import { db } from "../../Firebase/config";
+import { categoryLabel } from "../../utils/categories";
 
-function ReviewProduct() {
+function ReviewForm() {
   const { id } = useParams();
-  const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { data, isLoading } = useFetchCollection("products");
-  const { products } = useSelector((state) => state.products);
-  const { userId, userName, userEmail } = useSelector((state) => state.auth);
+  const { products, isLoading } = useProducts();
+  const { userId, userName } = useSelector((state) => state.auth);
   const [rating, setRating] = useState(0);
   const [review, setReview] = useState("");
-  const product = products && products.find((item) => item.id === id);
+  const [busy, setBusy] = useState(false);
+  const product = products.find((p) => p.id === id);
 
-  // Save products in redux
-  useEffect(() => {
-    dispatch({
-      type: "STORE_PRODUCTS",
-      payload: { products: data },
-    });
-  }, [data, dispatch]);
+  if (isLoading) return <Loading />;
+  if (!product) {
+    return (
+      <Message
+        title="We can't find this product"
+        text="It is not in the shop any more."
+        actions={[["My orders", "/order-history"]]}
+      />
+    );
+  }
 
-  // add review in firebase
-  const ReviewSubmit = (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault();
-
-    const Today = new Date();
-    const date = Today.toLocaleDateString();
-    const reviewConfig = {
-      userId,
-      userName,
-      userEmail,
-      rating,
-      review,
-      productId: id,
-      reviewDate: date,
-      CreateAt: Timestamp.now().toDate(),
-    };
+    setBusy(true);
     try {
-      addDoc(collection(db, "reviews"), reviewConfig);
-      toast.success("Review Submit Successfull");
-      setRating(0);
-      setReview("");
-      navigate("/review-submit");
-    } catch (error) {
-      toast.error(error.message);
+      await addDoc(collection(db, "reviews"), {
+        userId,
+        userName,
+        rating,
+        review: review.trim(),
+        productId: id,
+        reviewDate: new Date().toLocaleDateString("en-IN"),
+        CreateAt: Timestamp.now(),
+      });
+      navigate("/review-submit", { replace: true, state: { productId: id } });
+    } catch {
+      toast.error("Your review was not saved. Please try again.");
+      setBusy(false);
     }
   };
 
   return (
-    <>
-      {isLoading ? (
-        <Loader />
-      ) : (
-        <div className="review-product">
-          {product ? (
-            <section>
-              <h1>Review Product</h1>
-              <div>
-                <div>
-                  <img src={product.uploadImg} alt={product.name} />
-                </div>
-                <div>
-                  <h3>{product.name}</h3>
-                  <p>{product.category}</p>
-                  <p>{product.brand}</p>
-                </div>
-              </div>
-              <form onSubmit={ReviewSubmit}>
-                <label>Rating</label>
-                <StarsRating
-                  value={rating}
-                  onChange={(rate) => {
-                    setRating(rate);
-                  }}
-                />
-                <label>Review</label>
-                <TextField
-                  id="outlined-multiline-static"
-                  label="How is the Product? 
-                  what do you like? 
-                  What do you hate?"
-                  multiline
-                  rows={4}
-                  fullWidth={true}
-                  value={review}
-                  onChange={(e) => setReview(e.target.value)}
-                />
-                <Button variant="contained" type="submit">
-                  Submit
-                </Button>
-              </form>
-            </section>
-          ) : (
-            <CustomComponents
-              heading={"Product Not Found"}
-              pera={"click below button and back to order History"}
-              url={"/order-history"}
-              btnText={"Bcak To Order History"}
-            />
-          )}
+    <div className="mx-auto max-w-[600px] px-4 pt-8 pb-16 md:pt-12">
+      <h1 className="mb-6 text-[28px] font-medium md:text-[32px]">
+        Write a review
+      </h1>
+      <div className="mb-8 flex items-center gap-4 border-b border-line pb-8">
+        <Photo product={product} sizes="96px" className="size-24" />
+        <div className="min-w-0">
+          <p className="font-medium">{product.name}</p>
+          <p className="text-sm text-mute">{categoryLabel(product.category)}</p>
         </div>
-      )}
-    </>
+      </div>
+
+      <form onSubmit={onSubmit}>
+        <fieldset className="mb-6">
+          <legend className="mb-2 text-sm font-medium">Your rating</legend>
+          <div className="flex">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <label
+                key={n}
+                className="cursor-pointer rounded-md py-1 pr-2 has-focus-visible:outline-2"
+              >
+                <input
+                  type="radio"
+                  name="rating"
+                  value={n}
+                  required
+                  checked={rating === n}
+                  onChange={() => setRating(n)}
+                  className="sr-only"
+                />
+                <Star on={n <= rating} size={36} />
+                <span className="sr-only">
+                  {n} {n === 1 ? "star" : "stars"}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <Field
+          as="textarea"
+          label="Your review"
+          hint="What do you like? What could be better? Other customers see your name and review."
+          value={review}
+          onChange={(e) => setReview(e.target.value)}
+          maxLength={1000}
+          required
+        />
+        <Button
+          type="submit"
+          className="mt-6 w-full sm:w-auto"
+          disabled={busy || !rating || !review.trim()}
+        >
+          {busy ? "Sending…" : "Send review"}
+        </Button>
+      </form>
+    </div>
+  );
+}
+
+function ReviewProduct() {
+  return (
+    <LoginNeeded>
+      <main className="tw bg-white">
+        <ReviewForm />
+      </main>
+    </LoginNeeded>
   );
 }
 
